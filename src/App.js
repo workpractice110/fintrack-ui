@@ -1,25 +1,45 @@
-import logo from './logo.svg';
-import './App.css';
+// This is the main component that orchestrates everything.
+// It sets up routing and manages the user's session state.
+import { useState, useEffect } from 'react';
+import { supabase } from './supabaseClient';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import Login from './Login';
+import SignUp from './SignUp';
+import Dashboard from './Dashboard';
 
 function App() {
-  return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
-  );
+    const [session, setSession] = useState(null);
+
+    useEffect(() => {
+        // Check for an active session when the app loads
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            setSession(session);
+        });
+
+        // Listen for changes in authentication state (login/logout)
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+            setSession(session);
+        });
+
+        // Cleanup the subscription when the component unmounts
+        return () => subscription.unsubscribe();
+    }, []);
+
+    return (
+        <Router>
+            <Routes>
+                {/* Public Routes */}
+                <Route path="/" element={!session ? <Login /> : <Navigate to="/dashboard" />} />
+                <Route path="/signup" element={!session ? <SignUp /> : <Navigate to="/dashboard" />} />
+
+                {/* Protected Route */}
+                <Route
+                    path="/dashboard"
+                    element={session ? <Dashboard session={session} /> : <Navigate to="/" />}
+                />
+            </Routes>
+        </Router>
+    );
 }
 
 export default App;
