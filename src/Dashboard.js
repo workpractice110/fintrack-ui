@@ -7,7 +7,7 @@ function Dashboard({ session }) {
 
     const handleLogout = async () => {
         await supabase.auth.signOut();
-        navigate('/'); // Redirect to login page after logout
+        navigate('/'); // Redirect to login page after logout 
     };
 
     return (
